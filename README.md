@@ -1,5 +1,7 @@
 # Endzone Flick
 
+[![checks](https://github.com/Aim67TQ7/endzone-flick/actions/workflows/ci.yml/badge.svg)](https://github.com/Aim67TQ7/endzone-flick/actions/workflows/ci.yml)
+
 A field-goal kicking game for iPhone, iPad, Apple Watch and Apple TV, written in SwiftUI with no third-party dependencies. One shared simulation drives all four platforms.
 
 ## What is worth reading
