@@ -1,0 +1,40 @@
+# Endzone Flick
+
+A field-goal kicking game for iPhone, iPad, Apple Watch and Apple TV, written in SwiftUI with no third-party dependencies. One shared simulation drives all four platforms.
+
+## What is worth reading
+
+**The kick simulation is closed-form.** [`Physics.swift`](EndzoneFlick/Physics.swift) models the ball with linear drag relative to moving air, so position at any time is a formula instead of a step-by-step integration. That makes a kick deterministic, cheap enough for a watch, and exactly reproducible in tests. Crosswind, per-stadium drag, upright and crossbar contact, and a bonus coin target are all resolved at the goal plane.
+
+**The physics has no UI dependency.** `Physics.swift` imports only Foundation. The test script compiles it on its own with a fixture and runs tens of thousands of checks from the command line, with no simulator.
+
+```sh
+bash test-physics.sh
+```
+
+**Two input styles share one model.** Flick mode maps a swipe to speed and yaw. Timing mode uses moving bars, which is what makes the game playable with a single tap on Apple Watch and the Select button on Apple TV. Both end in the same `KickFlight`.
+
+**One codebase, three targets.** The `EndzoneFlick` scheme builds iOS and iPadOS 17 and embeds `FlickWatch` for watchOS 10. `FlickTV` builds tvOS 17. Platform differences are confined to [`Console.swift`](EndzoneFlick/Console.swift) and a second asset catalog.
+
+**Privacy by default.** Best score and coins stay on the device. There is no login, advertising or tracking. Posting a score to the shared leaderboard is optional and sends three letters, the points and a random run ID.
+
+## Layout
+
+| File | Role |
+| --- | --- |
+| `Physics.swift` | Challenges, stadium climates, ball flight and result classification |
+| `GameModel.swift` | Run state, scoring, gear, local persistence and leaderboard client |
+| `StadiumView.swift` | Field and ball rendering |
+| `ContentView.swift`, `TimingBars.swift` | Game screens and the timing control |
+| `Console.swift` | Apple Watch and Apple TV front ends |
+| `Tests/` | Command-line physics checks and simulator fixtures |
+
+## Build
+
+Open `EndzoneFlick.xcodeproj` in Xcode, choose your own development team under Signing & Capabilities, and run. See [BUILDING.md](BUILDING.md) for multi-platform notes.
+
+The leaderboard client points at the live service. Use your own endpoint when experimenting.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
