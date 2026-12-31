@@ -210,3 +210,42 @@ let impact = lofted.position(at:lofted.crossingTime(windy))
 check(impact.y > Challenge.safeHeight && lofted.extraAcceleration > 0,"high flick bends downwind")
 check(lofted.result(windy) == windy.classify(x:impact.x,y:impact.y),"high flick matches scoring")
 print("PASS: \(count) including high kick drift and angle sensitivity")
+
+var veteran = Career()
+for skill in Skill.allCases {
+    var wallet = 0
+    veteran.buy(skill,wallet:&wallet)
+    check(veteran.level(skill)==1,"No free skills")
+    wallet = 20000
+    for _ in 0..<21 { veteran.buy(skill,wallet:&wallet) }
+    check(veteran.level(skill)==20 && veteran.cost(skill)==0,"Level cap")
+}
+for n in 1...100 {
+    let v=Venue(number:n)
+    for profile in [Career(),veteran] {
+        for k in 1...10 {
+            let c=v.make(k,career:profile,shoes:"rookie")
+            check(abs(c.offset)<c.hashWidth,"inside hashes")
+            let aim=TimingAim(horizontal:c.marker(for:c.coinX),vertical:(c.coinY-6.35)/7.1)
+            check(abs(aim.horizontal)<1 && aim.shot(c,drag:c.airDrag).result(c).hasCoin,"reachable target")
+            check(c == v.make(k,career:profile,shoes:"rookie"),"consistent retries")
+        }
+    }
+}
+var suddenRun = RunScore(play:.sudden)
+suddenRun.record(.left)
+check(suddenRun.ended,"sudden death")
+for play in Play.allCases {
+    var game = RunScore(play:play)
+    for _ in 0..<300 {
+        game.record(.good(coin:false))
+        if game.ended { break }
+        game.next()
+    }
+    switch play {
+    case .daily,.practice:check(game.won && game.total==30,"single field")
+    case .cup:check(game.won && game.total==90,"cup")
+    default:check(!game.ended && game.round==31,"continues beyond 30")
+    }
+}
+print("PASS: \(count) including skills, career progression and target reachability")

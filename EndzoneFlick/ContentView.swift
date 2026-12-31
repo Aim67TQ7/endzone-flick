@@ -21,8 +21,8 @@ struct ContentView: View {
                         stats
                         if area.size.height > 490 {
                             Spacer()
-                            Text(game.field.name.uppercased()).font(.title.bold()).foregroundStyle(lime)
-                            Text(game.field.climate).foregroundStyle(.secondary)
+                            Text(game.venue.name.uppercased()).font(.title.bold()).foregroundStyle(lime)
+                            Text(game.venue.climate).foregroundStyle(.secondary)
                             Text("Score 25 in 10 kicks to advance.").font(.headline)
                         }
                         Spacer(minLength:0)
@@ -42,11 +42,11 @@ struct ContentView: View {
         }
         .background(Color(red: 0.035, green: 0.07, blue: 0.085).ignoresSafeArea())
         .sheet(isPresented:$showBoard) {
-            GlobalBoard(score:game.score, round:game.run.round, best:game.best, browsing:true) { showBoard = false }
+            PlayerBoard(game:game,browsing:!game.gameOver) { showBoard = false }
                 .presentationDragIndicator(.visible)
         }
         .fullScreenCover(isPresented: .constant(game.gameOver)) {
-            GlobalBoard(score:game.score, round:game.run.round, best:game.best, replay:game.restart)
+            PlayerBoard(game:game,browsing:false,close:game.restart)
                 .interactiveDismissDisabled()
         }
         .sheet(isPresented:$showFields) { picker }
@@ -56,20 +56,21 @@ struct ContentView: View {
     private var playfield: some View {
             GeometryReader { geo in
                 ZStack {
-                    StadiumView(field: game.field, challenge: game.challenge, flight: game.flight, time: game.elapsed, ballColor: ballColor)
+                    StadiumView(field: game.field, challenge: game.challenge, flight: game.flight, time: game.elapsed, ballColor: game.selectedColor)
                     VStack {
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(game.field.name.uppercased()).font(.caption.bold()).foregroundStyle(lime)
+                                Text("\(game.stage) · "+game.venue.name.uppercased()).lineLimit(1).minimumScaleFactor(0.6).font(.caption.bold()).foregroundStyle(lime)
+                                Text(game.run.play.rawValue.uppercased()+" · "+game.venue.division.uppercased()).font(.caption2.bold())
                                 Text("\(game.challenge.yards) YD").font(.system(size: 26, weight: .black, design: .rounded))
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 4) {
                                 HStack(spacing: 5) {
                                     Image(systemName: game.challenge.wind < 0 ? "arrow.left" : game.challenge.wind > 0 ? "arrow.right" : "minus")
-                                    Text("\(Int(abs(game.challenge.wind))) MPH")
+                                    Text(game.windText).lineLimit(2).minimumScaleFactor(0.65)
                                 }.font(.system(.subheadline, design: .monospaced).bold())
-                                Text(game.field.climate.uppercased()).font(.caption2.bold()).foregroundStyle(.white.opacity(0.55))
+                                Text(game.venue.surface.rawValue.uppercased() + (game.venue.wide ? " · WIDE":"")).font(.caption2.bold()).foregroundStyle(.white.opacity(0.55))
                             }
                         }
                         .padding(12)
@@ -104,41 +105,9 @@ struct ContentView: View {
     private var picker: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing:12) {
-                    ForEach(Field.tour) { field in
-                        Button {
-                            game.choose(field)
-                            showFields = false
-                        } label: {
-                            ZStack(alignment:.bottomLeading) {
-                                GeometryReader { geo in
-                                    Image(uiImage:field.photo).resizable().scaledToFill()
-                                        .frame(width:geo.size.width,height:geo.size.height)
-                                        .clipped()
-                                }
-                                LinearGradient(colors:[.clear,.black.opacity(0.93)],startPoint:.top,endPoint:.bottom)
-                                HStack {
-                                    VStack(alignment:.leading,spacing:5) {
-                                        Text("\(field.rank+1)  ·  \(field.name)").font(.title2.bold())
-                                        Label(field.climate,systemImage:field.symbol).font(.subheadline.bold())
-                                    }
-                                    Spacer()
-                                    if field == game.field { Image(systemName:"checkmark.circle.fill").font(.title).foregroundStyle(lime) }
-                                }.padding(16)
-                            }.frame(height:134).clipShape(RoundedRectangle(cornerRadius:18))
-                        }.buttonStyle(.plain)
-                    }
-                }.padding()
-            }.navigationTitle("Fields · Easiest to hardest").navigationBarTitleDisplayMode(.inline)
+                TourMenu(game:game) { showFields=false }.padding()
+            }.navigationTitle("Play & fields").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Done") { showFields=false } } }
-        }
-    }
-    private var ballColor: Color {
-        switch game.ball {
-        case "white": return .white
-        case "gold": return .yellow
-        case "blue": return Color(red: 0.14, green: 0.5, blue: 0.92)
-        default: return Color(red: 0.57, green: 0.25, blue: 0.11)
         }
     }
     private var header: some View {
@@ -149,17 +118,17 @@ struct ContentView: View {
             }
             Spacer()
             Button { showFields = true } label: {
-                Label("FIELDS",systemImage:"map.fill").font(.caption.bold())
+                Label("PLAY",systemImage:"map.fill").font(.caption.bold())
                     .padding(11).background(panel,in:Capsule())
-            }.buttonStyle(.plain).disabled(!game.canChoose)
+            }.buttonStyle(.plain).disabled(game.busy)
             Button { showShop = true } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "circle.hexagongrid.fill").foregroundStyle(.yellow)
                     Text("\(game.coins)").font(.title3.monospacedDigit().bold())
-                    Text("GEAR").lineLimit(1).minimumScaleFactor(0.7).font(.caption.bold()).foregroundStyle(.white.opacity(0.65))
+                    Text("UPGRADE").lineLimit(1).minimumScaleFactor(0.7).font(.caption.bold()).foregroundStyle(.white.opacity(0.65))
                 }.padding(12).background(panel, in: Capsule())
             }.buttonStyle(.plain).disabled(game.busy)
-            .accessibilityLabel("Gear shop, \(game.coins) coins")
+            .accessibilityLabel("Upgrades and gear, \(game.coins) coins")
         }
     }
     private var stats: some View {
@@ -229,11 +198,11 @@ struct ContentView: View {
         HStack(spacing:8) {
             VStack(alignment:.leading,spacing:2) {
                 Text("Try \(min(3,game.run.failedHere+1)) of 3   •   Best \(game.best)").font(.caption.bold())
-                Text(game.mode == .timing ? (game.lockedDirection == nil ? "Lock horizontal aim. Gold marks the coin." : "Set distance on the vertical bar.") : "3 misses on one kick or 5 in a round ends play.").font(.caption2).foregroundStyle(.secondary)
+                Text(game.run.play == .sudden ? "One miss ends play" : game.mode == .timing ? (game.lockedDirection == nil ? "Lock horizontal aim. Gold marks the coin." : "Set distance on the vertical bar.") : "3 misses on one kick or 5 in a round ends play.").font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
             Button { showBoard = true } label: {
-                Label("Leaderboard",systemImage:"trophy.fill")
+                Label("Rankings",systemImage:"trophy.fill")
                     .font(.caption.bold()).foregroundStyle(lime).fixedSize()
                     .padding(.horizontal,10).frame(height:40).background(panel,in:Capsule())
             }.buttonStyle(.plain).disabled(game.flight != nil && game.result == nil)
@@ -259,11 +228,13 @@ struct ContentView: View {
         }.buttonStyle(.plain)
     }
     private var nextAction:String {
-        if game.run.ended { return "See leaderboard" }
+        if game.run.ended { return "See rankings" }
         if game.run.qualified { return "Next field" }
         return game.run.awarded > 0 ? "Next kick" : "Retry kick"
     }
     private var resultDetail:String {
+        if game.run.won { return game.run.play.rawValue+" complete" }
+        if game.run.play == .sudden && game.run.ended { return "Sudden death" }
         if game.run.failedHere == 3 { return "Three misses on this kick" }
         if game.run.misses >= 5 { return "Five misses this round" }
         if game.run.qualified { return "Up next · " + game.nextField.name }
@@ -276,9 +247,10 @@ struct ContentView: View {
             Text(game.run.qualified ? "FIELD CLEARED" : result.label)
                 .font(.system(size:27,weight:.black,design:.rounded)).foregroundStyle(result.isGood ? lime : .orange)
             if result.isGood {
-                Text("+\(game.run.awarded) point\(game.run.awarded == 1 ? "" : "s")" + (result.hasCoin ? "   •   +1 coin" : "")).font(.title3.bold())
+                Text("+\(game.run.awarded) point\(game.run.awarded == 1 ? "" : "s")" + (game.reward > 0 ? "   •   +\(game.reward) coins" : "")).font(.title3.bold())
             }
             Text(resultDetail).font(.subheadline.bold())
+            if !game.preview.isEmpty && result.isGood { Text(game.preview).font(.caption) }
             Text("Round \(game.run.points)/25    •    Total \(game.score)").font(.subheadline).foregroundStyle(.secondary)
             actionButton(nextAction) { game.advance() }
         }.padding(20).frame(maxWidth:325).background(panel,in:RoundedRectangle(cornerRadius:22)).padding(14)
@@ -292,13 +264,14 @@ struct ContentView: View {
                         Text("\(game.coins) coins").font(.title2.bold())
                         Spacer()
                     }
+                    Training(game:game)
                     Text("FOOTBALLS").font(.caption.bold()).tracking(2).foregroundStyle(lime)
-                    ForEach(Gear.balls) { item in gearRow(item, isBall: true) }
+                    ForEach(Gear.balls+Gear.trophies) { item in gearRow(item, isBall: true) }
                     Text("CLEATS").font(.caption.bold()).tracking(2).foregroundStyle(lime).padding(.top, 8)
                     ForEach(Gear.shoes) { item in gearRow(item, isBall: false) }
                 }.padding(18)
             }.background(Color(red: 0.035, green: 0.07, blue: 0.085))
-                .navigationTitle("Locker room")
+                .navigationTitle("Upgrade center")
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showShop = false }.foregroundStyle(lime) } }
         }
     }
@@ -313,105 +286,12 @@ struct ContentView: View {
                 Text(item.detail).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button(selected ? "EQUIPPED" : owned ? "EQUIP" : "\(item.cost) COINS") { game.equip(item, isBall: isBall) }
+            Button(selected ? "EQUIPPED" : owned ? "EQUIP" : item.cost == 0 ? "LOCKED" : "\(item.cost) COINS") { game.equip(item, isBall: isBall) }
                 .font(.caption.bold()).padding(9)
                 .background(selected ? Color.gray.opacity(0.2) : lime, in: Capsule())
                 .foregroundStyle(selected ? Color.white.opacity(0.65) : .black)
-                .disabled(selected || (!owned && game.coins < item.cost))
+                .disabled(!game.canShop || selected || (!owned && (item.cost==0 || game.coins < item.cost)))
                 .opacity(!owned && game.coins < item.cost ? 0.4 : 1)
         }.padding(12).background(panel, in: RoundedRectangle(cornerRadius: 14))
-    }
-}
-
-private struct GlobalBoard: View {
-    typealias Entry = GlobalScore
-    let score:Int
-    let round:Int
-    let best:Int
-    var browsing = false
-    let replay:()->Void
-    @State private var runID = UUID().uuidString.lowercased()
-    @State private var rows:[Entry] = []
-    @State private var initials = ""
-    @State private var loading = true
-    @State private var posted = false
-    @State private var failed = false
-    @FocusState private var focused:Bool
-
-    @MainActor private func fetch(post:Bool) async {
-        loading = true
-        failed = false
-        defer { loading = false }
-        guard !post || !browsing else { return }
-        do {
-            let entry = post ? Entry(id:runID,initials:initials,score:score) : nil
-            rows = try await GlobalScore.fetch(entry:entry,round:round)
-            if post { posted = true }
-        } catch { failed = true }
-    }
-
-    var body:some View {
-        VStack(spacing:14) {
-            ScrollView {
-                VStack(spacing:13) {
-                    Label("GLOBAL LEADERBOARD",systemImage:"trophy.fill")
-                        .font(.headline.weight(.black)).foregroundStyle(lime)
-                    if !browsing {
-                        Text("\(score)").font(.system(size:60,weight:.black,design:.rounded))
-                        Text("Final score  •  Round \(round)  •  Best \(best)").font(.subheadline.bold())
-                        if posted {
-                            Text(rows.contains{$0.id == runID} ? "You made the top 10!" : "Score posted · Outside the top 10")
-                                .foregroundStyle(lime).font(.headline)
-                        } else {
-                            HStack(spacing:10) {
-                                TextField("ABC",text:$initials)
-                                    .focused($focused).accessibilityLabel("Initials")
-                                    .keyboardType(.asciiCapable).textInputAutocapitalization(.characters)
-                                    .autocorrectionDisabled().multilineTextAlignment(.center)
-                                    .font(.title2.bold().monospaced()).frame(width:100,height:50)
-                                    .background(panel,in:RoundedRectangle(cornerRadius:12))
-                                    .onChange(of:initials) { _,value in
-                                        initials = String(value.uppercased().filter { $0.isASCII && $0.isLetter }.prefix(3))
-                                    }
-                                Button("Post score") {
-                                    focused = false
-                                    loading = true
-                                    Task { await fetch(post:true) }
-                                }.disabled(loading || initials.count != 3)
-                                    .buttonStyle(.borderedProminent).tint(lime).foregroundStyle(.black)
-                                    .controlSize(.large)
-                            }
-                            Text("Enter 3 initials to share your score publicly.").font(.footnote).foregroundStyle(.secondary)
-                        }
-                    } else {
-                        Text("All players  •  Best \(best)").font(.subheadline.bold()).foregroundStyle(.secondary)
-                    }
-                    PrivacyAccess()
-                    if loading { ProgressView() }
-                    if failed {
-                        Button("Can’t connect · Retry leaderboard") { Task { await fetch(post:false) } }
-                            .tint(.orange)
-                    }
-                    HStack { Text("TOP 10"); Spacer(); Text("POINTS") }
-                        .font(.caption.bold()).foregroundStyle(.secondary).padding(.top,8)
-                    if rows.isEmpty && !loading && !failed { Text("Be the first to post a score.") }
-                    ForEach(Array(rows.enumerated()),id:\.element.id) { i,row in
-                        HStack {
-                            Text("\(i+1)").frame(width:32).foregroundStyle(i == 0 ? .yellow : .secondary)
-                            Text(row.initials).tracking(3)
-                            Spacer()
-                            Text("\(row.score)")
-                        }.font(.headline.monospacedDigit()).padding(.vertical,8).padding(.horizontal,12)
-                        .foregroundStyle(row.id == runID ? lime : .white)
-                        .background(panel,in:RoundedRectangle(cornerRadius:10))
-                    }
-                }
-            }.scrollDismissesKeyboard(.interactively)
-            Button(action:replay) {
-                Text(browsing ? "Back to game" : "Play again").font(.headline.bold()).foregroundStyle(.black)
-                    .frame(maxWidth:.infinity,minHeight:54).background(lime,in:RoundedRectangle(cornerRadius:14))
-            }
-        }.padding(20).background(Color(red:0.035,green:0.07,blue:0.085).ignoresSafeArea())
-        .task { await fetch(post:false) }
     }
 }

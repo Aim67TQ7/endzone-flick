@@ -71,7 +71,7 @@ struct StadiumView: View {
                     }
                 }.allowsHitTesting(false)
             }
-        }.accessibilityLabel("\(field.name), \(challenge.yards) yard kick")
+        }.accessibilityLabel("\(challenge.stadium.name), \(challenge.yards) yard kick")
     }
 
     func render(_ ctx: inout GraphicsContext,_ size:CGSize) {
@@ -126,8 +126,26 @@ struct StadiumView: View {
         ctx.draw(Image(uiImage:field.photo),in:CGRect(x:0,y:edge-photoH*horizon,width:w,height:photoH))
         let grass = CGRect(x:0,y:edge,width:w,height:h-edge)
         ctx.draw(Image(uiImage:Field.turf),in:grass)
-        let shade:Color = field == .alpine ? .white.opacity(0.28) : field == .rain ? .blue.opacity(0.12) : .clear
-        ctx.fill(Path(grass),with:.color(shade))
+        let surface = challenge.stadium.surface
+        let soil:Color = surface.cleat=="ice" ? .white:surface == .wet ? .cyan:.brown
+        let loss = surface.penalty
+        ctx.fill(Path(grass),with:.color(soil.opacity(loss*0.52)))
+        if loss>0.25 {
+            for i in 1...65 {
+                let d = Double(i), r = Double(i%6+1)*w*0.012
+                let patch = CGRect(x:w*abs(sin(d*43))-r/2,y:edge+grass.height*abs(cos(d*13)),width:r,height:r*0.15)
+                ctx.fill(Path(ellipseIn:patch),with:.color(soil.opacity(0.32)))
+            }
+        }
+        if !reduce && time>0 && time<0.35 {
+            let start=point(0,0,0)
+            for i in 1...12 {
+                let a=Double(i)*4.3
+                let dx=sin(a)*time*w*0.45
+                let dy=h*time*(1.2*time-0.25-abs(cos(a))*0.28)
+                ctx.fill(Path(ellipseIn:CGRect(x:start.x+dx,y:start.y+dy,width:5,height:3)),with:.color((loss<0.2 ? Color.green:soil).opacity(1-time/0.35)))
+            }
+        }
         if field == .rain { ctx.fill(Path(rect),with:.color(Color(red:0.03,green:0.13,blue:0.24).opacity(0.09))) }
         ctx.fill(Path(rect),with:.linearGradient(Gradient(stops:[
             .init(color:.black.opacity(0.55),location:0),.init(color:.clear,location:0.25),
@@ -181,9 +199,9 @@ struct StadiumView: View {
                 }
             } else {
                 for side in [-1.0,1.0] {
-                    let inner = w*0.5+side*Challenge.hashDistance*s
-                    let outer = min(lane(y)-w*0.038,(Challenge.hashDistance+0.48)*s)
-                    if outer > Challenge.hashDistance*s + 1 {
+                    let inner = w*0.5+side*challenge.hashWidth*s
+                    let outer = min(lane(y)-w*0.038,(challenge.hashWidth+0.48)*s)
+                    if outer > challenge.hashWidth*s + 1 {
                         line(CGPoint(x:inner,y:y),CGPoint(x:w*0.5+side*outer,y:y),.white.opacity(0.86),max(1,s*0.044))
                     }
                 }
@@ -211,7 +229,7 @@ struct StadiumView: View {
                 stripe.addLine(to:point(x+dx,0,challenge.goalLine))
                 layer.stroke(stripe,with:.color(.white.opacity(0.053)),lineWidth:scale(z)*0.8)
             }
-            let title = Text(field.name.uppercased()).font(.system(size:40,weight:.black,design:.default)).tracking(4).italic().foregroundColor(.white)
+            let title = Text(challenge.stadium.name.uppercased()).font(.system(size:40,weight:.black,design:.default)).tracking(4).italic().foregroundColor(.white)
             let text = layer.resolve(title)
             let measured = text.measure(in:CGSize(width:1200,height:100))
             let center = w/2
@@ -255,14 +273,14 @@ struct StadiumView: View {
                     ctx.fill(Path(ellipseIn:CGRect(x:center.x-dot,y:center.y-dot,width:2*dot,height:2*dot)),with:.color(.yellow.opacity(1-fraction)))
                 }
             }
-            let label = Text("+1").font(.system(size:20,weight:.black)).foregroundColor(.yellow)
+            let label = Text("+\(challenge.prize)").font(.system(size:20,weight:.black)).foregroundColor(.yellow)
             ctx.draw(label,at:CGPoint(x:target.x,y:target.y-r-10-(reduce ? 0 : fraction*19)))
         } else {
             let disk = Path(ellipseIn:CGRect(x:target.x-r,y:target.y-r,width:2*r,height:2*r))
             ctx.stroke(disk,with:.color(.black.opacity(0.72)),lineWidth:3.5)
-            ctx.fill(disk,with:.linearGradient(Gradient(colors:[.white,.yellow,.orange]),startPoint:CGPoint(x:target.x-r,y:target.y-r),endPoint:CGPoint(x:target.x+r,y:target.y+r)))
+            ctx.fill(disk,with:.linearGradient(Gradient(colors:challenge.prize==25 ? [.white,.cyan,.blue]:[.white,.yellow,.orange]),startPoint:CGPoint(x:target.x-r,y:target.y-r),endPoint:CGPoint(x:target.x+r,y:target.y+r)))
             ctx.stroke(disk,with:.color(.yellow),lineWidth:1.2)
-            ctx.draw(Text("★").font(.system(size:r*1.22)).foregroundColor(.brown),at:target)
+            ctx.draw(Text(challenge.prize==25 ? "◆":challenge.prize==10 ? "10":"★").font(.system(size:r*1.22)).foregroundColor(.brown),at:target)
         }
         // Mark the scored position, even when a fast flight skips the exact crossing frame.
         if behind, let flight {
