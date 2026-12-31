@@ -1,0 +1,31 @@
+{
+  "fill": {
+    "solid": "extended-srgb:0.02941,0.07451,0.10196,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "Flick.png",
+          "name": "Endzone Flick",
+          "glass": false,
+          "position": {
+            "scale": 0.6981818181818181,
+            "translation-in-points": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "specular": false
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

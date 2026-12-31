@@ -24,23 +24,37 @@ final class GameModel: ObservableObject {
     @Published private(set) var field = Field.dome
     @Published private(set) var mode = ControlMode.flick
     @Published private(set) var aimStart = Date()
+    @Published private(set) var lockedDirection: Double?
+    private func resetTiming() {
+        lockedDirection = nil
+        aimStart = Date()
+    }
     func selectMode(_ selection: ControlMode) {
         guard !busy, mode != selection else { return }
         mode = selection
         defaults.set(mode.rawValue,forKey:"controlMode")
-        aimStart = Date()
+        resetTiming()
     }
     func aim(at date: Date) -> TimingAim {
-        TimingAim.swing(elapsed:date.timeIntervalSince(aimStart),run:run,field:field,challenge:challenge)
+        TimingAim.swing(elapsed:max(0,date.timeIntervalSince(aimStart)),run:run,
+                        field:field,challenge:challenge,lockedDirection:lockedDirection)
     }
     func timedKick(_ aim:TimingAim) {
         guard mode == .timing, !busy else { return }
-        launch(aim.shot(challenge,drag:field.drag))
+        guard let lockedDirection else {
+            self.lockedDirection = aim.horizontal
+            aimStart = Date()
+#if os(iOS)
+            UISelectionFeedbackGenerator().selectionChanged()
+#endif
+            return
+        }
+        launch(TimingAim(horizontal:lockedDirection,vertical:aim.vertical).shot(challenge,drag:field.drag))
     }
     func choose(_ f: Field) {
         guard canChoose else { return }
         field = f
-        aimStart = Date()
+        resetTiming()
     }
     private var start: TimeInterval?
     private var timer: AnyCancellable?
@@ -116,14 +130,14 @@ final class GameModel: ObservableObject {
             run.next()
             moveCoin()
         }
-        aimStart = Date()
+        resetTiming()
         self.result = nil; flight = nil; elapsed = 0; flightChallenge = nil
     }
     func restart() {
         moveCoin()
         timer?.cancel(); timer = nil
         field = .dome
-        aimStart = Date()
+        resetTiming()
         run = RunScore(); flight = nil; elapsed = 0
         result = nil; gameOver = false; flightChallenge = nil
     }

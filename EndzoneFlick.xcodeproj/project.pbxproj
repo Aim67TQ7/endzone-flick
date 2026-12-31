@@ -126,6 +126,7 @@
 				<string>A00000000000000000000024</string>
 				<string>A00000000000000000000025</string>
 				<string>A00000000000000000000027</string>
+				<string>E00000000000000000003005</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -151,6 +152,8 @@
 			<array>
 				<string>A00000000000000000000026</string>
 				<string>A00000000000000000000028</string>
+				<string>E00000000000000000001007</string>
+				<string>E00000000000000000004007</string>
 			</array>
 			<key>isa</key>
 			<string>PBXResourcesBuildPhase</string>
@@ -184,6 +187,10 @@
 				<string>A00000000000000000000038</string>
 				<string>A00000000000000000000039</string>
 				<string>A00000000000000000000040</string>
+				<string>D00000000000000000000001</string>
+				<string>D00000000000000000000002</string>
+				<string>D00000000000000000000003</string>
+				<string>D00000000000000000000004</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
@@ -273,11 +280,11 @@
 			<key>buildSettings</key>
 			<dict>
 				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
-				<string>AppIcon</string>
+				<string>Flick</string>
 				<key>CODE_SIGN_STYLE</key>
 				<string>Automatic</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>13</string>
+				<string>15</string>
 				<key>DEVELOPMENT_TEAM</key>
 				<string></string>
 				<key>GENERATE_INFOPLIST_FILE</key>
@@ -289,8 +296,6 @@
 				<key>INFOPLIST_KEY_LSApplicationCategoryType</key>
 				<string>public.app-category.sports</string>
 				<key>INFOPLIST_KEY_UIApplicationSceneManifest_Generation</key>
-				<string>YES</string>
-				<key>INFOPLIST_KEY_UILaunchScreen_Generation</key>
 				<string>YES</string>
 				<key>INFOPLIST_KEY_UISupportedInterfaceOrientations</key>
 				<string>UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown</string>
@@ -304,6 +309,8 @@
 				<string>iphoneos iphonesimulator</string>
 				<key>TARGETED_DEVICE_FAMILY</key>
 				<string>1,2</string>
+				<key>INFOPLIST_KEY_UILaunchStoryboardName</key>
+				<string>Launch</string>
 			</dict>
 			<key>isa</key>
 			<string>XCBuildConfiguration</string>
@@ -315,11 +322,11 @@
 			<key>buildSettings</key>
 			<dict>
 				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
-				<string>AppIcon</string>
+				<string>Flick</string>
 				<key>CODE_SIGN_STYLE</key>
 				<string>Automatic</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>13</string>
+				<string>15</string>
 				<key>DEVELOPMENT_TEAM</key>
 				<string></string>
 				<key>GENERATE_INFOPLIST_FILE</key>
@@ -331,8 +338,6 @@
 				<key>INFOPLIST_KEY_LSApplicationCategoryType</key>
 				<string>public.app-category.sports</string>
 				<key>INFOPLIST_KEY_UIApplicationSceneManifest_Generation</key>
-				<string>YES</string>
-				<key>INFOPLIST_KEY_UILaunchScreen_Generation</key>
 				<string>YES</string>
 				<key>INFOPLIST_KEY_UISupportedInterfaceOrientations</key>
 				<string>UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown</string>
@@ -346,6 +351,8 @@
 				<string>iphoneos iphonesimulator</string>
 				<key>TARGETED_DEVICE_FAMILY</key>
 				<string>1,2</string>
+				<key>INFOPLIST_KEY_UILaunchStoryboardName</key>
+				<string>Launch</string>
 			</dict>
 			<key>isa</key>
 			<string>XCBuildConfiguration</string>
@@ -554,6 +561,7 @@
 				<string>A00000000000000000000135</string>
 				<string>A00000000000000000000137</string>
 				<string>A00000000000000000000138</string>
+				<string>E00000000000000000003105</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -622,7 +630,7 @@
 				<key>CODE_SIGN_STYLE</key>
 				<string>Automatic</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>13</string>
+				<string>15</string>
 				<key>DEVELOPMENT_TEAM</key>
 				<string></string>
 				<key>GENERATE_INFOPLIST_FILE</key>
@@ -668,7 +676,7 @@
 				<key>CODE_SIGN_STYLE</key>
 				<string>Automatic</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>13</string>
+				<string>15</string>
 				<key>DEVELOPMENT_TEAM</key>
 				<string></string>
 				<key>GENERATE_INFOPLIST_FILE</key>
@@ -797,6 +805,7 @@
 				<string>A00000000000000000000235</string>
 				<string>A00000000000000000000237</string>
 				<string>A00000000000000000000238</string>
+				<string>E00000000000000000003205</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -823,6 +832,7 @@
 				<string>A00000000000000000000236</string>
 				<string>A00000000000000000000239</string>
 				<string>A00000000000000000000240</string>
+				<string>E00000000000000000002207</string>
 			</array>
 			<key>isa</key>
 			<string>PBXResourcesBuildPhase</string>
@@ -861,11 +871,11 @@
 			<key>buildSettings</key>
 			<dict>
 				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
-				<string>WatchIcon</string>
+				<string>Wrist</string>
 				<key>CODE_SIGN_STYLE</key>
 				<string>Automatic</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>13</string>
+				<string>15</string>
 				<key>DEVELOPMENT_TEAM</key>
 				<string></string>
 				<key>GENERATE_INFOPLIST_FILE</key>
@@ -907,11 +917,11 @@
 			<key>buildSettings</key>
 			<dict>
 				<key>ASSETCATALOG_COMPILER_APPICON_NAME</key>
-				<string>WatchIcon</string>
+				<string>Wrist</string>
 				<key>CODE_SIGN_STYLE</key>
 				<string>Automatic</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>13</string>
+				<string>15</string>
 				<key>DEVELOPMENT_TEAM</key>
 				<string></string>
 				<key>GENERATE_INFOPLIST_FILE</key>
@@ -1058,6 +1068,92 @@
 					<string>RemoveHeadersOnCopy</string>
 				</array>
 			</dict>
+		</dict>
+		<key>D00000000000000000000001</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>folder.iconcomposer.icon</string>
+			<key>path</key>
+			<string>Flick.icon</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>E00000000000000000001007</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>D00000000000000000000001</string>
+		</dict>
+		<key>D00000000000000000000002</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>folder.iconcomposer.icon</string>
+			<key>path</key>
+			<string>Wrist.icon</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>E00000000000000000002207</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>D00000000000000000000002</string>
+		</dict>
+		<key>D00000000000000000000003</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>Kickoff.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>E00000000000000000003005</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>D00000000000000000000003</string>
+		</dict>
+		<key>E00000000000000000003105</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>D00000000000000000000003</string>
+		</dict>
+		<key>E00000000000000000003205</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>D00000000000000000000003</string>
+		</dict>
+		<key>D00000000000000000000004</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>file.storyboard</string>
+			<key>path</key>
+			<string>Launch.storyboard</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>E00000000000000000004007</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+			<key>fileRef</key>
+			<string>D00000000000000000000004</string>
 		</dict>
 	</dict>
 	<key>rootObject</key>

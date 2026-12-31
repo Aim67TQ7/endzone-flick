@@ -14,7 +14,7 @@ A field-goal kicking game for iPhone, iPad, Apple Watch and Apple TV, written in
 bash test-physics.sh
 ```
 
-**Two input styles share one model.** Flick mode maps a swipe to speed and yaw. Timing mode uses moving bars, which is what makes the game playable with a single tap on Apple Watch and the Select button on Apple TV. Both end in the same `KickFlight`.
+**Two input styles share one model.** Flick mode maps a swipe to speed and yaw. Timing mode uses two presses. Lock horizontal aim first, then set distance. Tap the field on Apple Watch or press Select on Apple TV. Both end in the same `KickFlight`.
 
 **One codebase, three targets.** The `EndzoneFlick` scheme builds iOS and iPadOS 17 and embeds `FlickWatch` for watchOS 10. `FlickTV` builds tvOS 17. Platform differences are confined to [`Console.swift`](EndzoneFlick/Console.swift) and a second asset catalog.
 

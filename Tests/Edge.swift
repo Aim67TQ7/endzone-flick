@@ -6,7 +6,11 @@ final class Edge: XCTestCase {
   app.launch()
   XCTAssertTrue(app.staticTexts["COPPER DOME"].waitForExistence(timeout:6))
   app.buttons["Timing"].tap()
-  let kick=app.buttons["Kick"]
+  let lock=app.buttons["Lock direction"]
+  XCTAssertTrue(lock.waitForExistence(timeout:4))
+  let kick=app.buttons["Set distance and kick"]
+  XCTAssertFalse(kick.exists)
+  lock.tap()
   XCTAssertTrue(kick.waitForExistence(timeout:4))
   let snap = XCTAttachment(screenshot:app.screenshot())
   snap.name="Timing";snap.lifetime = .keepAlways;add(snap)
@@ -16,6 +20,7 @@ final class Edge: XCTestCase {
   let after = XCTAttachment(screenshot:app.screenshot())
   after.name="Result";after.lifetime = .keepAlways;add(after)
   button.tap()
+  XCTAssertTrue(lock.waitForExistence(timeout:3))
   app.buttons["Flick"].tap()
   XCTAssertTrue(app.staticTexts["Flick up to kick"].waitForExistence(timeout:3))
   XCTAssertFalse(kick.exists)

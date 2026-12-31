@@ -103,7 +103,9 @@ struct StadiumView: View {
         let behind = contact >= 0 && crossing < land && !rebound
         let fadeOut = min(1,max(0,(time-min(land,crossing)-0.22)/0.21))
         let nearRadius = min(w,h*0.94)*0.051
-        let radius = max(scale(depth)*challenge.ballRadius,nearRadius*3.0/(depth+3.0))
+        // Blend out the oversized foreground ball before it reaches the posts.
+        let physicalRadius = scale(depth)*challenge.ballRadius
+        let radius = physicalRadius + max(0,nearRadius*3.0/(depth+3.0)-physicalRadius)*max(0,1-depth/z)
         let ground = point(p.x,0,depth)
         var ball = point(p.x,max(0.09,p.y)+bounce,depth)
         let lift = max(0,1-depth/3)
@@ -147,7 +149,10 @@ struct StadiumView: View {
             let d = challenge.goalLine-Double(yard)*0.9144
             return point(0,0,max(-2.0,d)).y
         }
-        let inset = max(5, w*0.018)
+        // Follow the same vanishing direction as the hashes, fitting the
+        // outer number lanes inside the cropped view on narrower devices.
+        let laneSlope = w * 0.145 / (yardY(yardLine+2) - front)
+        func lane(_ y: Double) -> Double { w*0.315 + (y-front)*laneSlope }
         for yard in 1...(yardLine+2) {
             let d = max(-2.0,challenge.goalLine-Double(yard)*0.9144)
             let y = yardY(yard)
@@ -158,25 +163,26 @@ struct StadiumView: View {
                     ctx.fill(Path(CGRect(x:0,y:previous,width:w,height:y-previous)),with:.color(.black.opacity(0.095)))
                 }
                 line(CGPoint(x:0,y:y),CGPoint(x:w,y:y),.white.opacity(0.86),max(1,(y-previous)*0.014))
-                if yard.isMultiple(of: 10) && y < h-4 {
-                    let fs = min(w*0.066, max(10,(y-previous)*0.42))
-                    let number = Text(String(yard)).font(.system(size:fs,weight:.black,design:.rounded)).foregroundColor(.white.opacity(0.94))
-                    ctx.drawLayer { layer in
-                        layer.translateBy(x:0,y:y-min(fs*0.56,(y-previous)*0.48))
-                        layer.scaleBy(x:1,y:0.72)
-                        layer.draw(number,at:CGPoint(x:inset,y:0),anchor:.leading)
-                        layer.draw(number,at:CGPoint(x:w-inset,y:0),anchor:.trailing)
+                if yard.isMultiple(of:10) && y < h-4 {
+                    let fs = min(w*0.062, max(9,(y-previous)*0.60), (h-y)*1.08)
+                    let ink = Color.white.opacity(0.95)
+                    for side in [-1.0,1.0] {
+                        ctx.drawLayer { paint in
+                            paint.translateBy(x:w*0.5+side*lane(y), y:y)
+                            paint.concatenate(CGAffineTransform(a:1,b:0,c:side*laneSlope,d:1,tx:0,ty:0))
+                            paint.rotate(by:.degrees(-side*90))
+                            paint.scaleBy(x:0.78,y:1)
+                            for (index,digit) in String(yard).enumerated() {
+                                let glyph = Text(String(digit)).font(.system(size:fs,weight:.black,design:.rounded)).monospacedDigit().foregroundColor(ink)
+                                paint.draw(glyph,at:CGPoint(x:(index == 0 ? -1.0 : 1.0)*fs*0.45,y:0))
+                            }
+                        }
                     }
                 }
             } else {
-                let nextTen = (yard/10+1)*10
-                let stripeY = yardY(nextTen)
-                let labelBand = min(w*0.066,max(10,(stripeY-yardY(nextTen-5))*0.42))
-                let besideNumber = nextTen <= yardLine+2 && stripeY < h-4 && stripeY-y < labelBand+2
                 for side in [-1.0,1.0] {
                     let inner = w*0.5+side*Challenge.hashDistance*s
-                    let limit = besideNumber ? w*0.5 - inset - w*0.10 : w*0.5
-                    let outer = min(limit,(Challenge.hashDistance+0.48)*s)
+                    let outer = min(lane(y)-w*0.038,(Challenge.hashDistance+0.48)*s)
                     if outer > Challenge.hashDistance*s + 1 {
                         line(CGPoint(x:inner,y:y),CGPoint(x:w*0.5+side*outer,y:y),.white.opacity(0.86),max(1,s*0.044))
                     }
@@ -258,6 +264,17 @@ struct StadiumView: View {
             ctx.stroke(disk,with:.color(.yellow),lineWidth:1.2)
             ctx.draw(Text("★").font(.system(size:r*1.22)).foregroundColor(.brown),at:target)
         }
+        // Mark the scored position, even when a fast flight skips the exact crossing frame.
+        if behind, let flight {
+            let impact = flight.position(at:crossing)
+            let center = point(impact.x,impact.y,z)
+            let ring = max(5,scale(z)*challenge.ballRadius+2)
+            let mark = Path(ellipseIn:CGRect(x:center.x-ring,y:center.y-ring,width:ring*2,height:ring*2))
+            let tint:Color = outcome?.isGood == true ? .green : .orange
+            ctx.stroke(mark,with:.color(.black.opacity(0.8)),lineWidth:4)
+            ctx.stroke(mark,with:.color(tint),lineWidth:2)
+            ctx.fill(Path(ellipseIn:CGRect(x:center.x-1.5,y:center.y-1.5,width:3,height:3)),with:.color(.white))
+        }
         var action = ctx
         action.opacity = 1 - fadeOut
         let shadow = Path(ellipseIn:CGRect(x:ground.x-radius*1.6,y:ground.y-radius*0.38,width:radius*3.2,height:radius*0.76))
@@ -280,6 +297,7 @@ struct StadiumView: View {
         shape.move(to:CGPoint(x:0,y:-length))
         shape.addCurve(to:CGPoint(x:0,y:length),control1:CGPoint(x:1.33,y:-length*0.79),control2:CGPoint(x:1.33,y:length*0.79))
         shape.addCurve(to:CGPoint(x:0,y:-length),control1:CGPoint(x:-1.33,y:length*0.79),control2:CGPoint(x:-1.33,y:-length*0.79))
+        if r < 9 { ctx.stroke(shape,with:.color(.white.opacity(0.9)),lineWidth:1.8/r) }
         ctx.stroke(shape,with:.color(.black.opacity(0.84)),lineWidth:0.13)
         ctx.clip(to:shape)
         ctx.fill(shape,with:.radialGradient(Gradient(colors:[ballColor,ballColor,.black]),center:CGPoint(x:-0.36,y:-0.44),startRadius:0,endRadius:1.68))

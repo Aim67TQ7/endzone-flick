@@ -78,7 +78,7 @@ struct ContentView: View {
                     }.padding(10).allowsHitTesting(false)
                     if game.mode == .timing && !game.busy {
                         TimelineView(.animation(minimumInterval:1/60,paused:showShop || showBoard || showFields || confirmRestart)) { clock in
-                            TimingBars(aim:game.aim(at:clock.date),challenge:game.challenge)
+                            TimingBars(aim:game.aim(at:clock.date),challenge:game.challenge,directionLocked:game.lockedDirection != nil)
                         }
                     }
 
@@ -201,20 +201,23 @@ struct ContentView: View {
             if game.mode == .timing {
                 TimelineView(.animation(minimumInterval:1/60,paused:game.busy || showShop || showBoard || showFields || confirmRestart)) { clock in
                     let aim = game.aim(at:clock.date)
-                    let outcome = aim.outcome(game.challenge)
+                    let aiming = game.lockedDirection == nil
+                    let c = game.challenge
+                    let probe = aiming ? TimingAim(horizontal:aim.horizontal,vertical:(c.coinY-6.35)/7.1) : aim
+                    let outcome = probe.outcome(c)
                     let color:Color = game.busy ? panel : outcome.hasCoin ? .yellow : outcome.isGood ? lime : panel
-                    Text(game.busy ? "KICK" : outcome.hasCoin ? "★ COIN" : outcome.isGood ? "KICK NOW" : "KICK")
+                    Button {
+                        game.timedKick(game.aim(at:Date()))
+                    } label: {
+                        Text(game.busy ? "KICK" : aiming ? "1 · LOCK AIM" : "2 · KICK")
                         .font(.headline.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.75)
                         .foregroundStyle(color == panel ? Color.white : Color.black)
                         .frame(maxWidth:.infinity,minHeight:48)
                         .background(color,in:RoundedRectangle(cornerRadius:13))
                         .overlay(RoundedRectangle(cornerRadius:13).stroke(lime.opacity(0.65),lineWidth:1))
                         .contentShape(Rectangle())
-                        .gesture(DragGesture(minimumDistance:0).onChanged { _ in
-                            game.timedKick(aim)
-                        })
-                        .accessibilityElement().accessibilityLabel("Kick").accessibilityAddTraits(.isButton)
-                        .accessibilityAction { game.timedKick(aim) }
+                    }.buttonStyle(.plain)
+                    .accessibilityLabel(aiming ? "Lock direction" : "Set distance and kick")
                 }.disabled(game.busy)
             } else {
                 Text("Flick up to kick").font(.subheadline.bold()).foregroundStyle(.secondary)
@@ -226,7 +229,7 @@ struct ContentView: View {
         HStack(spacing:8) {
             VStack(alignment:.leading,spacing:2) {
                 Text("Try \(min(3,game.run.failedHere+1)) of 3   •   Best \(game.best)").font(.caption.bold())
-                Text(game.mode == .timing ? "Tap on green. Gold marks the coin." : "3 misses on one kick or 5 in a round ends play.").font(.caption2).foregroundStyle(.secondary)
+                Text(game.mode == .timing ? (game.lockedDirection == nil ? "Lock horizontal aim. Gold marks the coin." : "Set distance on the vertical bar.") : "3 misses on one kick or 5 in a round ends play.").font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
             Button { showBoard = true } label: {

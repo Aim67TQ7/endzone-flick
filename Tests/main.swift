@@ -102,11 +102,11 @@ for field in Field.allCases {
             let shot=c.coinShot(drag:field.drag)
             for width in [320.0,390.0,430.0] {
                 for bonus in [0.0,1.6] {
-                    let dx=(shot.yaw*width/1.18).rounded()
+                    let dx=(shot.yaw*width/c.swipeSensitivity).rounded()
                     let dy = -((shot.speed-13.5-bonus)*width*0.76/15.2).rounded()
                     let f=c.swipe(dx:dx,dy:dy,width:width,bonus:bonus,drag:field.drag)
                     let input = c.swipe(dx:dx+4,dy:dy-4,width:width,bonus:bonus,drag:field.drag)!
-                    check(abs(input.yaw-(dx+4)/width*1.18)<1e-8 && abs(input.speed-(13.5+min(1,(4-dy)/(width*0.76))*15.2+bonus))<1e-8,"no correction near coin")
+                    check(abs(input.yaw-(dx+4)/width*c.swipeSensitivity)<1e-8 && abs(input.speed-(13.5+min(1,(4-dy)/(width*0.76))*15.2+bonus))<1e-8,"no correction near coin")
                     check(f?.result(c).hasCoin == true,"swipe \(level) \(spot) \(width) \(bonus) \(field)")
                 }
             }
@@ -127,6 +127,8 @@ print("PASS: \(count) including field alignment")
 for i in 1...18 {
     let c = Challenge.level(i)
     for side in [-1.0,1.0] {
+        check(c.classify(x:c.offset+side*2.65,y:12).isGood,"inside above tip")
+        check(c.classify(x:c.offset+side*2.85,y:12) == (side > 0 ? .right : .left),"outside above tip")
         check(c.classify(x:c.offset+side*2.65,y:5.0) == .upright,"grazing post")
         check(c.classify(x:c.offset+side*2.77,y:5.0) == .upright,"post center")
         check(c.classify(x:c.offset+side*1.9,y:5.0).isGood,"clean goal")
@@ -143,14 +145,68 @@ for (i,field) in route.enumerated() {
         let run=RunScore(round:i+1,kick:kick)
         var c=field.challenge(run.difficulty)
         c.spot=(i*10+kick-1)%Challenge.spots.count
+        if kick > 1 {
+            let prev = field.challenge(kick-1)
+            check(c.distance > prev.distance && abs(c.offset)/c.distance > abs(prev.offset)/prev.distance,"progressive angle")
+            check(c.timingSpan > prev.timingSpan && c.swipeSensitivity > prev.swipeSensitivity,"aim difficulty")
+            check(i < 2 ? c.wind == 0 : abs(c.wind) > abs(prev.wind),"stadium wind")
+        }
+        for spot in Challenge.spots.indices {
+            var target = c
+            target.spot = spot
+            check(abs(target.marker(for:target.coinX)) < 1,"coin on bar")
+        }
         var reachable=false
         for frame in 0..<360 {
-            let aim=TimingAim.swing(elapsed:Double(frame)/60,run:run,field:field,challenge:c)
+            let direction=TimingAim.swing(elapsed:Double(frame)/60,run:run,field:field,challenge:c,lockedDirection:nil)
+            check(direction.vertical == -1,"distance waits for direction")
+            let aim=TimingAim.swing(elapsed:Double(frame%120)/60,run:run,field:field,challenge:c,lockedDirection:direction.horizontal)
+            check(aim.horizontal == direction.horizontal,"direction stays locked")
             let result=aim.shot(c,drag:field.drag).result(c)
             check(result == aim.outcome(c),"timing matches flight \(field.name) \(kick) \(frame)")
-            if result.hasCoin { reachable=true }
+            if !reachable && abs(direction.horizontal*c.timingSpan+c.timingDrift-c.coinX) < 0.35 {
+                for tick in 0..<120 {
+                    let second=TimingAim.swing(elapsed:Double(tick)/60,run:run,field:field,challenge:c,lockedDirection:direction.horizontal)
+                    if second.shot(c,drag:field.drag).result(c).hasCoin { reachable=true; break }
+                }
+            }
         }
-        check(reachable,"timed coin reachable")
+        check(reachable,"timed coin reachable \(field) \(kick)")
     }
 }
 print("PASS: \(count) including timed flights and tour")
+
+// Pulse Arena, round 2, kick 1. A high ball can overlap the projected
+// upright without hitting metal. Score the crossing, not the later drift.
+let pulse = Challenge(yards:26,offset:1.25,wind:0,spot:2,airDrag:Field.neon.drag)
+for (sideX,expected) in [(2.65,true),(2.90,false),(-2.65,true),(-2.90,false)] {
+    let highShot = TimingAim(horizontal:pulse.marker(for:pulse.offset+sideX,height:12),vertical:(12-6.35)/7.1).shot(pulse,drag:Field.neon.drag)
+    let plane = highShot.position(at:highShot.crossingTime(pulse))
+    check(abs(pulse.fieldX(plane.x)-sideX)<1e-8 && abs(plane.z-pulse.distance)<1e-8,"26 yard crossing")
+    check(highShot.result(pulse).isGood == expected,"26 yard high shot")
+}
+print("PASS: \(count) including Pulse Arena high kicks")
+
+for field in Field.allCases {
+    for kick in 1...10 {
+        let c = field.challenge(kick)
+        let center = c.marker(for:c.offset)
+        func crossing(_ marker: Double, _ vertical: Double) -> Double {
+            let shot = TimingAim(horizontal:marker,vertical:vertical).shot(c,drag:field.drag)
+            return c.fieldX(shot.position(at:shot.crossingTime(c)).x)
+        }
+        check(abs(crossing(center,0)) < 1e-8,"normal trajectory")
+        check(abs(crossing(center,1)-1.25*c.timingDrift) < 1e-8,"extra crosswind both directions")
+        check(abs(crossing(center+1/c.timingSpan,1)-crossing(center,1)-1.85) < 1e-8,"high angular error")
+        check(abs(crossing(c.marker(for:c.offset,height:13.45),1)) < 1e-8,"high kick can compensate")
+        for spot in Challenge.spots {
+            check(spot.y <= Challenge.safeHeight,"coin stays below loft penalty")
+        }
+    }
+}
+let windy = Field.rain.challenge(6)
+let lofted = windy.swipe(dx:15,dy:-310,width:390,bonus:0,drag:windy.airDrag)!
+let impact = lofted.position(at:lofted.crossingTime(windy))
+check(impact.y > Challenge.safeHeight && lofted.extraAcceleration > 0,"high flick bends downwind")
+check(lofted.result(windy) == windy.classify(x:impact.x,y:impact.y),"high flick matches scoring")
+print("PASS: \(count) including high kick drift and angle sensitivity")

@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main struct ConsoleApp: App {
-    var body: some Scene { WindowGroup { ConsoleGame() } }
+    var body: some Scene { WindowGroup { Kickoff { ConsoleGame() } } }
 }
 
 struct ConsoleGame: View {
@@ -15,7 +15,7 @@ struct ConsoleGame: View {
             if game.run.qualified { return "NEXT FIELD" }
             return result.isGood ? "NEXT KICK" : "RETRY"
         }
-        return "KICK"
+        return game.busy ? "KICK" : game.lockedDirection == nil ? "LOCK AIM" : "KICK"
     }
     func press() {
         if game.gameOver { game.restart() }
@@ -31,7 +31,7 @@ struct ConsoleGame: View {
             .overlay {
                 if !game.busy {
                     TimelineView(.animation(minimumInterval:1/30)) { tick in
-                        TimingBars(aim:game.aim(at:tick.date),challenge:game.challenge)
+                        TimingBars(aim:game.aim(at:tick.date),challenge:game.challenge,directionLocked:game.lockedDirection != nil)
                         #if os(watchOS)
                             .frame(width:320,height:275).scaleEffect(0.41).frame(width:132,height:113).frame(maxHeight:.infinity,alignment:.bottom)
                         #endif
@@ -71,7 +71,9 @@ struct ConsoleGame: View {
                         .padding(7).background(.black.opacity(0.94),in:RoundedRectangle(cornerRadius:11))
                 }
             }
-            Text(!game.busy && game.score == 0 && game.run.misses == 0 ? "TAP ON GREEN" : "K\(game.run.kick)  •  \(game.run.points)/25  •  \(game.run.misses) MISS")
+            let step = game.busy ? "K\(game.run.kick)" : game.lockedDirection == nil ? "AIM" : "DISTANCE"
+            Text("\(step)  •  \(game.run.points)/25  •  \(game.run.misses) MISS")
+                .lineLimit(1).minimumScaleFactor(0.75)
                 .font(.system(size:11,weight:.bold)).monospacedDigit().frame(height:30).padding(.bottom,4)
         }
         .contentShape(Rectangle()).onTapGesture { press() }
@@ -93,7 +95,7 @@ struct ConsoleGame: View {
                 Text("Kick \(game.run.kick)/10   •   Misses \(game.run.misses)/5")
                 Text("Best \(game.best)   •   Coins \(game.coins)").foregroundStyle(.secondary)
                 Spacer(minLength:0)
-                Text(game.gameOver ? "GAME OVER" : game.result?.label ?? "Press Select when both markers hit green. Aim for gold to collect the coin.")
+                Text(game.gameOver ? "GAME OVER" : game.result?.label ?? (game.lockedDirection == nil ? "Press Select to lock horizontal aim." : "Press Select to set distance and kick."))
                     .font(.headline).foregroundStyle(lime).minimumScaleFactor(0.7)
                 Button(action:press) { Text(call).font(.headline).frame(maxWidth:.infinity) }
                     .disabled(game.flight != nil && game.result == nil)

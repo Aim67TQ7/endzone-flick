@@ -17,7 +17,7 @@ import UIKit
   }
   let initial = g.challenge
   let shot = initial.coinShot(drag:g.field.drag)
-  try await shoot(shot.yaw*390/1.18,-(shot.speed-13.5)*390*0.76/15.2)
+  try await shoot(shot.yaw*390/initial.swipeSensitivity,-(shot.speed-13.5)*390*0.76/15.2)
   precondition(g.score==3 && g.coins==1 && g.best==3)
   g.advance()
   precondition(g.challenge.spot != initial.spot && g.level==2 && g.attempts==3)
@@ -52,6 +52,8 @@ import UIKit
   saved.kick(dx:0,dy:-100,predictedX:0,predictedY:-100,width:390)
   precondition(!saved.busy)
   saved.timedKick(TimingAim(horizontal:1,vertical:0))
+  precondition(!saved.busy && saved.lockedDirection == 1)
+  saved.timedKick(TimingAim(horizontal:0,vertical:0))
   saved.selectMode(.flick)
   precondition(saved.mode == .timing)
   try await Task.sleep(nanoseconds:2400000000)
@@ -60,7 +62,9 @@ import UIKit
   saved.selectMode(.flick)
   precondition(saved.run.misses == 1 && saved.attempts == 2)
   saved.selectMode(.timing)
-  saved.timedKick(TimingAim(horizontal:0,vertical:0))
+  precondition(saved.lockedDirection == nil)
+  saved.timedKick(TimingAim(horizontal:0,vertical:-1))
+  saved.timedKick(TimingAim(horizontal:1,vertical:0))
   try await Task.sleep(nanoseconds:2400000000)
   saved.advance()
   saved.selectMode(.flick)
