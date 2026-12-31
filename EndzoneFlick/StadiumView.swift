@@ -273,7 +273,7 @@ struct StadiumView: View {
                     ctx.fill(Path(ellipseIn:CGRect(x:center.x-dot,y:center.y-dot,width:2*dot,height:2*dot)),with:.color(.yellow.opacity(1-fraction)))
                 }
             }
-            let label = Text("+\(challenge.prize)").font(.system(size:20,weight:.black)).foregroundColor(.yellow)
+            let label = Text(challenge.prize == 0 ? "HIT" : "+\(challenge.prize)").font(.system(size:20,weight:.black)).foregroundColor(.yellow)
             ctx.draw(label,at:CGPoint(x:target.x,y:target.y-r-10-(reduce ? 0 : fraction*19)))
         } else {
             let disk = Path(ellipseIn:CGRect(x:target.x-r,y:target.y-r,width:2*r,height:2*r))

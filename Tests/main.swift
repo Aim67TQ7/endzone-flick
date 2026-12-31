@@ -249,3 +249,13 @@ for play in Play.allCases {
     }
 }
 print("PASS: \(count) including skills, career progression and target reachability")
+
+for mode in Play.allCases {
+    for prize in [5,10,25] {
+        for result:KickResult in [.good(coin:false),.short,.left,.right,.upright,.crossbar] {
+            check(result.coins(in:mode,prize:prize)==0,"only target contact pays")
+        }
+        check(KickResult.good(coin:true).coins(in:mode,prize:prize)==(mode == .practice ? 0:prize),"pay face value only")
+    }
+}
+print("PASS: \(count) including coin-only rewards")

@@ -116,6 +116,7 @@ final class GameModel: ObservableObject {
     var challenge: Challenge {
         if let flightChallenge { return flightChallenge }
         var c = venue.make(level,career:active,shoes:boots)
+        if isPractice { c.prize = 0 }
         if run.play == .daily { c.spot = (day+level)%Challenge.spots.count }
         if c.moving { c.motion = 1.65*sin(motionTime*1.75) }
         return c
@@ -133,7 +134,6 @@ final class GameModel: ObservableObject {
         if let value = defaults.string(forKey: "shoes"), unlocked.contains(value), Gear.shoes.contains(where: { $0.id == value }) { shoes = value }
         if let data = defaults.data(forKey:"career.v2"),let saved = try? JSONDecoder().decode(Snapshot.self,from:data) {
             career = saved.career
-            recordBonus = saved.bonus
             coins = saved.coins
             unlocked.formUnion(saved.unlocked)
             stage = saved.stage
@@ -186,7 +186,6 @@ final class GameModel: ObservableObject {
         }
     }
     private func settle(_ outcome:KickResult) {
-        let oldBest = best
         run.record(outcome)
         reward = 0
         if !outcome.isGood { streak = 0; return }
@@ -195,23 +194,18 @@ final class GameModel: ObservableObject {
         career.made += 1
         career.longest = max(career.longest,challenge.yards)
         career.streak = max(career.streak,streak)
-        reward = 1 + (run.awarded == 3 ? 1:0) + (outcome.hasCoin ? challenge.prize:0)
-        if streak % 5 == 0 { reward += 5 }
-        if score > oldBest && !recordBonus { reward += 10; recordBonus = true }
+        reward = outcome.coins(in:run.play,prize:challenge.prize)
         best = max(best,score)
         if run.qualified {
-            reward += 10
-            if run.points == 30 { reward += 25; career.perfect += 1 }
+            if run.points == 30 { career.perfect += 1 }
             if run.play == .career {
                 career.highest = max(career.highest,stage+1)
                 if stage <= 30 && stage%5 == 0 { unlocked.insert("award\(stage/5)") }
             }
-            if run.won && run.play == .cup { reward += 100; career.cups += 1 }
-            if run.play == .daily && career.lastDaily < day { reward += 25; career.lastDaily = day }
+            if run.won && run.play == .cup { career.cups += 1 }
         }
         coins += reward
     }
-    private var recordBonus = false
     private func proceed() {
         if run.qualified { stage += 1 }
         run.next()
@@ -238,7 +232,7 @@ final class GameModel: ObservableObject {
         }
         resetTiming()
         run = RunScore(play:play); flight = nil; elapsed = 0
-        streak = 0; reward = 0; recordBonus = false
+        streak = 0; reward = 0
         runID = UUID().uuidString.lowercased()
         result = nil; gameOver = false; flightChallenge = nil
         animateCoin()
@@ -257,10 +251,10 @@ final class GameModel: ObservableObject {
 #endif
     }
     private struct Snapshot:Codable {
-        var career:Career, run:RunScore, stage:Int, streak:Int, day:Int, id:String, coins:Int, unlocked:Set<String>, bonus:Bool
+        var career:Career, run:RunScore, stage:Int, streak:Int, day:Int, id:String, coins:Int, unlocked:Set<String>
     }
     private func save() {
-        let snap = Snapshot(career:career,run:run,stage:stage,streak:streak,day:day,id:runID,coins:coins,unlocked:unlocked,bonus:recordBonus)
+        let snap = Snapshot(career:career,run:run,stage:stage,streak:streak,day:day,id:runID,coins:coins,unlocked:unlocked)
         if let data = try? JSONEncoder().encode(snap) { defaults.set(data,forKey:"career.v2") }
 
         defaults.set(coins, forKey: "coins")
@@ -283,7 +277,7 @@ struct PlayerBoard:View {
     @State private var rows:[GlobalScore] = []
     @State private var initials = ""
     @State private var loading = false; @State private var posted = false; @State private var failed = false
-    private let views = ["Career","Best","Weekly","Daily","Longest","Streak","Legacy"]
+    private let views = ["Career","Best","Weekly","Daily","Longest","Streak","High scores"]
     private var device:String {
 #if os(iOS)
         UIDevice.current.userInterfaceIdiom == .pad ? "iPad":"iPhone"
@@ -298,7 +292,7 @@ struct PlayerBoard:View {
         loading = true; failed = false; rows = []
         defer { loading = false }
         if post { view = "Career" }
-        let path = view=="Legacy" ? "scores":"rankings?view="+view
+        let path = view=="High scores" ? "scores":"rankings?view="+view
         var req = URLRequest(url:URL(string:"https://flick.n0v8v.com/api/"+path)!,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:12)
         do {
             if post {
@@ -333,13 +327,16 @@ struct PlayerBoard:View {
                         }
                     }
                     PrivacyAccess()
+                    Button(view=="High scores" ? "Career rankings":"View original high scores") {
+                        view = view=="High scores" ? "Career":"High scores"
+                    }.disabled(loading)
                     Picker("Standings",selection:$view) {
                         ForEach(views,id:\.self) { Text($0).tag($0) }
                     }.disabled(loading).onChange(of:view) { _,_ in if !loading {Task {await load()} } }
-                    Text(view=="Legacy" ? "Original scores · Top 10":view=="Career" ? "Top 100 · Highest field, then best posted score":view=="Weekly" ? "Last 7 days":view=="Daily" ? "Daily challenge · UTC":"Top 100 · "+view).font(.caption)
+                    Text(view=="High scores" ? "Original scores · Top 10":view=="Career" ? "Top 100 · Highest field, then best posted score":view=="Weekly" ? "Last 7 days":view=="Daily" ? "Daily challenge · UTC":"Top 100 · "+view).font(.caption)
                     if loading { ProgressView() }
                     else if failed { Button("Connection failed · Retry") { Task { await load() } } }
-                    else if rows.isEmpty { Text("No entries yet") }
+                    else if rows.isEmpty { Text(view=="Career" ? "No career entries yet. Your original high scores are still available above.":"No entries yet") }
                     ForEach(Array(rows.enumerated()),id:\.offset) { i,r in
                         HStack {
                             Text("\(i+1)  "+r.initials).bold()
@@ -414,7 +411,7 @@ struct Training: View {
                 Text(game.career.titles.joined(separator:"  •  ")).font(.caption.bold()).foregroundStyle(.yellow)
             }
             if game.run.play == .daily { Text("Daily uses standard gear and skills.").font(.caption) }
-            Text("Earn 1 per make, 1 more on your first try and 5–25 for targets. Every fifth straight make pays 5.").font(.caption).foregroundStyle(.secondary)
+            Text("Only coin hits pay. Stars give 5, gold targets 10 and diamonds 25. Practice earns no coins.").font(.caption).foregroundStyle(.secondary)
             ForEach(Skill.allCases,id:\.self) { skill in
                 let level = game.career.level(skill)
                 let price = game.career.cost(skill)

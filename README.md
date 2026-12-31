@@ -4,11 +4,11 @@
 
 A field-goal kicking game for iPhone, iPad, Apple Watch and Apple TV, written in SwiftUI with no third-party dependencies. One shared simulation drives all four platforms.
 
-## Career · 2.0 (17)
+## Career · 2.0 (18)
 
 Select Play to switch modes before a run. Clear 25 points in 10 kicks to unlock each of 30 fields, then continue through the circuit. Practice earns no coins. The daily challenge uses standard equipment. Upgrades, gear and career saves are local to each installation.
 
-Rankings use the highest unlocked field and best posted score. Legacy keeps the original top ten separate. Optional posting sends initials, run and player identifiers, device type, mode, date, scores and records. Each installation has a distinct identity. Scores are self-reported. Run `npm ci && node test-rankings.mjs` in Leaderboard for in-memory tests. Deploy both functions alongside the web client. Never send test scores to production.
+Rankings use the highest unlocked field and best posted score. Only target hits earn coins outside practice. High scores keeps the original top ten separate. Optional posting sends initials, run and player identifiers, device type, mode, date, scores and records. Each installation has a distinct identity. Scores are self-reported. Run `npm ci && node test-rankings.mjs` in Leaderboard for in-memory tests. Deploy both functions alongside the web client. Never send test scores to production.
 
 ## What is worth reading
 

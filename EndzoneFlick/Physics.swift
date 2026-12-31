@@ -145,6 +145,9 @@ struct KickFlight {
 }
 enum KickResult: Equatable {
     case good(coin: Bool), short, left, right, upright, crossbar
+    func coins(in mode:Play, prize:Int) -> Int {
+        mode != .practice && hasCoin ? prize : 0
+    }
     var hitFrame: Bool { self == .upright || self == .crossbar }
     var isGood: Bool { if case .good = self { return true }; return false }
     var hasCoin: Bool { if case .good(true) = self { return true }; return false }
@@ -295,9 +298,9 @@ enum Play: String, CaseIterable, Codable {
     var help:String {
         switch self {
         case .career: return "Earn 25 points in 10 kicks to unlock the next field. Replay from your furthest field."
-        case .daily: return "One shared field and standard equipment. Earn 25 bonus coins once per UTC day."
+        case .daily: return "One shared field and standard equipment. A new challenge every UTC day."
         case .practice: return "Repeat any unlocked field. No rewards, rankings or career changes."
-        case .cup: return "Clear three consecutive fields to win 100 bonus coins."
+        case .cup: return "Clear three consecutive fields to win a cup."
         case .endless: return "Start at field 1. Play through the tour and beyond for a single high score."
         case .sudden: return "One miss ends your run."
         }
