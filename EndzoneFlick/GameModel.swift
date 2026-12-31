@@ -23,6 +23,12 @@ final class GameModel: ObservableObject {
     var boots:String { run.play == .daily ? "rookie":shoes }
     var canShop:Bool { !busy && lockedDirection == nil && run.play != .daily }
     var isPractice:Bool { run.play == .practice }
+    var strengthHint:String {
+        if run.play == .daily { return "Use more distance" }
+        let cost = career.cost(.power)
+        if cost == 0 { return "Try a stronger kick" }
+        return "Leg strength +1 · \(cost) coins"
+    }
     var windText:String {
         let c = challenge, l = active.level(.read), mph = Int(abs(c.wind).rounded())
         if mph == 0 { return "Calm" }
@@ -117,7 +123,7 @@ final class GameModel: ObservableObject {
         if let flightChallenge { return flightChallenge }
         var c = venue.make(level,career:active,shoes:boots)
         if isPractice { c.prize = 0 }
-        if run.play == .daily { c.spot = (day+level)%Challenge.spots.count }
+        if run.play == .daily { c.speedLimit = 30; c.spot = (day+level)%Challenge.spots.count }
         if c.moving { c.motion = 1.65*sin(motionTime*1.75) }
         return c
     }

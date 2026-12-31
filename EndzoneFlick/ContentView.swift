@@ -61,7 +61,7 @@ struct ContentView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("\(game.stage) · "+game.venue.name.uppercased()).lineLimit(1).minimumScaleFactor(0.6).font(.caption.bold()).foregroundStyle(lime)
-                                Text(game.run.play.rawValue.uppercased()+" · "+game.venue.division.uppercased()).font(.caption2.bold())
+                                Text(game.challenge.nearLimit ? "POWER LIMIT · UPGRADE" : game.run.play.rawValue.uppercased()+" · "+game.venue.division.uppercased()).font(.caption2.bold()).foregroundStyle(game.challenge.nearLimit ? Color.orange:Color.white)
                                 Text("\(game.challenge.yards) YD").font(.system(size: 26, weight: .black, design: .rounded))
                             }
                             Spacer()
@@ -233,6 +233,7 @@ struct ContentView: View {
         return game.run.awarded > 0 ? "Next kick" : "Retry kick"
     }
     private var resultDetail:String {
+        if game.result == .short && game.challenge.nearLimit { return game.strengthHint }
         if game.run.won { return game.run.play.rawValue+" complete" }
         if game.run.play == .sudden && game.run.ended { return "Sudden death" }
         if game.run.failedHere == 3 { return "Three misses on this kick" }

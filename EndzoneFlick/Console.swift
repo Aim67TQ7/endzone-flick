@@ -84,7 +84,7 @@ struct ConsoleGame: View {
             field.overlay {
                 if game.result != nil || game.gameOver {
                     VStack(spacing:3) {
-                        Text(game.gameOver ? "BEST  \(game.best)" : game.result?.label ?? "").foregroundStyle(lime)
+                        Text(game.gameOver ? "BEST  \(game.best)" : (game.result == .short && game.challenge.nearLimit ? game.strengthHint : game.result?.label) ?? "").foregroundStyle(lime)
                         Text("\(game.score) PTS  •  \(call)")
                     }.font(.system(size:13,weight:.heavy,design:.rounded)).minimumScaleFactor(0.62).lineLimit(1)
                         .padding(7).background(.black.opacity(0.94),in:RoundedRectangle(cornerRadius:11))
@@ -114,7 +114,7 @@ struct ConsoleGame: View {
                 Text("Kick \(game.run.kick)/10   •   Misses \(game.run.misses)/5")
                 Text("Best \(game.best)   •   Coins \(game.coins)").foregroundStyle(.secondary)
                 Spacer(minLength:0)
-                Text(game.gameOver ? "GAME OVER" : game.result?.label ?? (game.lockedDirection == nil ? "Press Select to lock horizontal aim." : "Press Select to set distance and kick."))
+                Text(game.gameOver ? "GAME OVER" : (game.result == .short && game.challenge.nearLimit ? game.strengthHint : game.result?.label) ?? (game.lockedDirection == nil ? "Press Select to lock horizontal aim." : "Press Select to set distance and kick."))
                     .font(.headline).foregroundStyle(lime).minimumScaleFactor(0.7)
                 Button(action:press) { Text(call).font(.headline).frame(maxWidth:.infinity) }
                     .disabled(game.flight != nil && game.result == nil)

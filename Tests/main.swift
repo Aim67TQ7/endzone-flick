@@ -227,7 +227,10 @@ for n in 1...100 {
             let c=v.make(k,career:profile,shoes:"rookie")
             check(abs(c.offset)<c.hashWidth,"inside hashes")
             let aim=TimingAim(horizontal:c.marker(for:c.coinX),vertical:(c.coinY-6.35)/7.1)
-            check(abs(aim.horizontal)<1 && aim.shot(c,drag:c.airDrag).result(c).hasCoin,"reachable target")
+            let flight = aim.shot(c,drag:c.airDrag)
+            check(abs(aim.horizontal)<1 && flight.speed <= c.speedLimit,"marker and speed bounds")
+            check(aim.outcome(c) == flight.result(c),"preview follows limited flight")
+            if profile.level(.power)==20 || n==1 { check(flight.result(c).hasCoin,"reachable at sufficient strength") }
             check(c == v.make(k,career:profile,shoes:"rookie"),"consistent retries")
         }
     }
@@ -259,3 +262,26 @@ for mode in Play.allCases {
     }
 }
 print("PASS: \(count) including coin-only rewards")
+
+let early = [41,46,49,51,52,53,54,55]
+for (index,yards) in early.enumerated() {
+    let venue = Venue(number:index+1)
+    let kicks = (1...10).map { venue.make($0,career:Career(),shoes:"rookie") }
+    check(kicks.last!.yards==yards,"early ramp")
+    for (a,b) in zip(kicks,kicks.dropFirst()) {
+        check(b.yards>a.yards && abs(b.offset)>abs(a.offset) && b.tempo>a.tempo,"harder each kick")
+    }
+}
+for strength in 1...2 {
+    var player = Career()
+    player.levels[Skill.power.rawValue] = strength
+    let c = Venue(number:2).make(10,career:player,shoes:"rookie")
+    let a = TimingAim(horizontal:c.marker(for:c.offset),vertical:0)
+    print("Power",strength,c.yards,c.speedLimit,a.outcome(c))
+    check(strength==1 ? a.outcome(c) == .short : a.outcome(c).isGood,"level two makes Pulse reachable")
+    let dx = atan2(c.offset,c.distance)*390/c.swipeSensitivity
+    let f = c.swipe(dx:dx,dy:-310,width:390,bonus:0,drag:c.airDrag)!
+    print("Flick",strength,f.result(c))
+    check(strength==1 ? f.result(c) == .short : f.result(c).isGood,"flick range")
+}
+print("PASS: \(count) including early power gates")

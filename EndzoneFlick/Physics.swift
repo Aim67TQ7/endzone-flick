@@ -13,6 +13,12 @@ struct Challenge: Equatable {
         (-1.72,4.45),(0.54,5.67),(-1.34,7.62),(1.75,5.85),(0,4.55)
     ]
     var venue = 0, prize = 1, gust = 0
+    var speedLimit = Double.infinity
+    var nearLimit:Bool {
+        let t = timingDuration, k = airDrag
+        let a = -expm1(-k*t)/k
+        return hypot(distance/a,(6.35-0.145+9.81*(t-a)/k)/a) >= speedLimit-0.35
+    }
     var moving = false
     var motion = 0.0, hashWidth = 2.82, powerDelta = 0.0, precision = 1.0, tempo = 1.0, loftFactor = 1.0, liftRate = 1.0
     var stadium:Venue { Venue(number:max(1,venue)) }
@@ -251,7 +257,7 @@ extension Challenge {
     }
     func swipe(dx:Double,dy:Double,width:Double,bonus:Double,drag:Double) -> KickFlight? {
         guard let input = KickFlight.flick(dx:dx*swipeSensitivity/1.18,dy:dy,predictedX:dx,predictedY:dy,width:width,shoeBonus:bonus) else { return nil }
-        return KickFlight(speed:input.speed + powerDelta,yaw:input.yaw,wind:wind,drag:drag).accountingForLoft(self)
+        return KickFlight(speed:min(speedLimit,input.speed + powerDelta),yaw:input.yaw,wind:wind,drag:drag).accountingForLoft(self)
     }
 }
 
@@ -278,6 +284,7 @@ struct TimingAim {
     }
     var height: Double { 6.35+vertical*7.1 }
     func outcome(_ c:Challenge) -> KickResult {
+        if c.speedLimit.isFinite { return shot(c,drag:c.airDrag).result(c) }
         let x = c.timingDrift + horizontal*c.timingSpan
         return c.classify(x:c.lateralAtGoal(x,drift:c.timingDrift,height:height),y:height)
     }
@@ -289,7 +296,7 @@ struct TimingAim {
         let vy = (height-0.145+9.81*(t-a)/k)/a
         let vz = c.distance/a
         let planar = hypot(vx,vz)
-        return KickFlight(speed:hypot(planar,vy),yaw:atan2(vx,vz),wind:c.wind,drag:k,elevation:atan2(vy,planar)).accountingForLoft(c)
+        return KickFlight(speed:min(c.speedLimit,hypot(planar,vy)),yaw:atan2(vx,vz),wind:c.wind,drag:k,elevation:atan2(vy,planar)).accountingForLoft(c)
     }
 }
 
@@ -310,7 +317,7 @@ enum Skill:String,CaseIterable {
     case power = "Leg strength", aim = "Accuracy", read = "Wind reading", grip = "Footing", control = "Ball control", calm = "Composure", weather = "Weather resistance", angle = "Angle control", arc = "Trajectory", scout = "Scouting"
     var effect:String {
         switch self {
-        case .power:return "Stronger flicks and slower distance timing on long kicks"
+        case .power:return "Extend your range in both Flick and Timing. Level 2 helps you clear Pulse Arena."
         case .aim:return "Wider green zone and finer swipe control"
         case .read:return "Direction → estimate → exact speed → gust and loft reports"
         case .grip:return "Recover power and control on loose ground"
@@ -369,23 +376,23 @@ enum Ground:String,CaseIterable {
 struct Venue {
     let number:Int
     private static let names = [
-        "Copper Dome","Pulse Arena","Union Hall","Metro Dome","Sunset Park",
+        "Copper Dome","Pulse Arena","Union Green","Metro Park","Sunset Park",
         "Cedar Green","Harbor Field","The Farm","Prairie Bowl","Bayfront",
         "College Hill","Thunder Valley","Red Canyon","Pine Ridge","Riverbend",
         "Mile High","North Point","Storm Bay","Alpine Bowl","Lakefront",
         "The Wind Tunnel","Death Valley","Ice House","The Swamp","Frozen North",
         "Mountain Pass","Breakwater","The Coliseum","Whiteout","Last Stand"]
     private static let grounds:[Ground] = [
-        .turf,.artificial,.artificial,.turf,.grass,.grass,.artificial,.worn,.grass,.wet,
+        .turf,.artificial,.grass,.worn,.grass,.grass,.artificial,.worn,.grass,.wet,
         .worn,.wet,.dirt,.grass,.mud,.grass,.frozen,.wet,.snow,.worn,
         .dirt,.dirt,.ice,.mud,.snow,.frozen,.wet,.worn,.snow,.ice]
     var index:Int { number <= 30 ? number-1 : 10 + ((number-31)*7 % 20) }
     var name:String { number <= 30 ? Self.names[index] : "Circuit \(number-30) · "+Self.names[index] }
     var division:String { ["Rookie","Amateur","Collegiate","Professional","Elite","Legendary","Championship"][min(6,(number-1)/5)] }
     var surface:Ground { Self.grounds[index] }
-    var wide:Bool { [8,11,15,20,24,28,30].contains(index+1) || (number>30 && number%3 == 0) }
+    var wide:Bool { [4,8,11,15,20,24,28,30].contains(index+1) || (number>30 && number%3 == 0) }
     var field:Field {
-        if index < 4 { return index%2 == 0 ? .dome:.neon }
+        if index < 2 { return index%2 == 0 ? .dome:.neon }
         switch surface {
         case .wet,.mud:return .rain
         case .snow,.ice,.frozen:return .alpine
@@ -395,25 +402,31 @@ struct Venue {
     var climate:String { index == 21 ? "Heat · 104°F" : field.climate }
     func make(_ kick:Int, career p:Career, shoes:String) -> Challenge {
         let k = max(0,min(9,kick-1)), n = number-1
-        let difficulty = Double(n)/(Double(n)+16)
-        let yards = 20 + Int(difficulty*20) + 2*k
+        let difficulty = Double(n)/(Double(n)+6)
+        let first = [20,28,31,33,34,35,36,37]
+        let start = n < first.count ? first[n] : min(40,38+(n-8)/7)
+        let yards = start + 2*k + (n == 0 ? k/3 : 0)
         let side:Double = (number+kick)%2 == 0 ? 1 : -1
         let width = wide ? 4.75 : Challenge.hashDistance
-        let offset = side * (width-0.24) * (0.31*difficulty + Double(k)*0.073)
+        let offset = side * (width-0.24) * (0.24*difficulty + Double(k)*0.083)
         let exposed = [9,20,25,26].contains(index)
-        let base = index<4 ? 0 : 1+Int(15*difficulty)+k+(exposed ? 3:0)
-        let gust = base == 0 ? 0 : (number*3+kick*7)%4
-        let breeze = side * Double(base+gust) * (1-0.21*p.boost(.weather))
+        let base = index<2 ? 0 : 1+Int(13*difficulty)+k+(exposed ? 3:0)
+        let gust = base == 0 ? 0 : min(3,(number%3+k)/4)
+        let breeze = -side * Double(base+gust) * (1-0.21*p.boost(.weather))
         let traction = shoes==surface.cleat ? 0.80 : shoes=="all" ? 0.35 : 0
         let loss = surface.penalty*(1-traction)*(1-0.8*p.boost(.grip))
         var c = Challenge(yards:yards,offset:offset,wind:breeze,spot:(n*3+k)%Challenge.spots.count,airDrag:index==15 ? 0.078:field.drag)
         c.venue = number
         c.hashWidth = width
         c.gust = gust
-        c.powerDelta = 2.8*p.boost(.power)-loss*1.35
-        c.precision = (1+loss*0.17+0.18*difficulty)*(1-0.19*p.boost(.aim))*(1-0.16*p.boost(.angle)*abs(offset)/width)
+        let strength = p.level(.power)
+        let cap = strength == 1 ? 22.95 : strength == 2 ? 24.85 : 26.1+Double(strength-3)*0.32
+        let bonus = Gear.shoes.first{$0.id==shoes}?.bonus ?? 0
+        c.speedLimit = cap + bonus - loss*1.35
+        c.powerDelta = min(0.0,c.speedLimit-28.7-bonus) * 0.22 + 2.8*p.boost(.power)-loss*1.35
+        c.precision = (1+loss*0.17+0.24*difficulty+Double(k)*0.012)*(1-0.19*p.boost(.aim))*(1-0.16*p.boost(.angle)*abs(offset)/width)
         if shoes=="turf" && surface.cleat=="turf" { c.precision *= 0.93 }
-        c.tempo = (1+difficulty*0.24+loss*0.1)*(1-0.23*p.boost(.calm)*Double(k+1)/10)
+        c.tempo = (1+difficulty*0.3+loss*0.1+Double(k)*0.019)*(1-0.23*p.boost(.calm)*Double(k+1)/10)
         c.liftRate = (1-0.15*p.boost(.arc))*(1-0.008*(c.powerDelta+(Gear.shoes.first{$0.id==shoes}?.bonus ?? 0))*Double(yards)/10)
         c.loftFactor = 1-0.42*p.boost(.control)-0.32*p.boost(.arc)
         c.prize = (k==9 && number%5==0) ? 25 : (k==5 ? 10:5)

@@ -4,7 +4,7 @@
 
 A field-goal kicking game for iPhone, iPad, Apple Watch and Apple TV, written in SwiftUI with no third-party dependencies. One shared simulation drives all four platforms.
 
-## Career · 2.0 (18)
+## Career · 2.0 (19)
 
 Select Play to switch modes before a run. Clear 25 points in 10 kicks to unlock each of 30 fields, then continue through the circuit. Practice earns no coins. The daily challenge uses standard equipment. Upgrades, gear and career saves are local to each installation.
 
