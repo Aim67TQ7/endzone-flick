@@ -316,11 +316,24 @@ struct PlayerBoard:View {
             if post {posted = true}
         } catch {failed = true}
     }
+    private var boardSummary: String {
+        let count = rows.count
+        if view == "High scores" {
+            return "Original scores · Showing \(count) of up to 10"
+        }
+        let metric = ["Career":"Highest field, then best score", "Best":"Best score",
+                      "Weekly":"Last 7 days", "Daily":"Daily challenge (UTC)",
+                      "Longest":"Longest kick", "Streak":"Best streak"][view] ?? view
+        return "\(metric) · \(count) \(count == 1 ? "player" : "players") · Top 100"
+    }
     var body:some View {
         VStack {
             ScrollView {
                 VStack(spacing:12) {
                     Label("Player rankings",systemImage:"trophy.fill").font(.headline).foregroundStyle(.yellow)
+                    #if os(iOS)
+                    RankingLinks(game: game)
+                    #endif
                     if !browsing {
                         Text("\(game.score) pts · Best \(game.best)").font(.headline)
                         if game.isPractice { Text("Practice complete") }
@@ -339,7 +352,9 @@ struct PlayerBoard:View {
                     Picker("Standings",selection:$view) {
                         ForEach(views,id:\.self) { Text($0).tag($0) }
                     }.disabled(loading).onChange(of:view) { _,_ in if !loading {Task {await load()} } }
-                    Text(view=="High scores" ? "Original scores · Top 10":view=="Career" ? "Top 100 · Highest field, then best posted score":view=="Weekly" ? "Last 7 days":view=="Daily" ? "Daily challenge · UTC":"Top 100 · "+view).font(.caption)
+                    if !loading && !failed {
+                        Text(boardSummary).font(.caption).multilineTextAlignment(.center)
+                    }
                     if loading { ProgressView() }
                     else if failed { Button("Connection failed · Retry") { Task { await load() } } }
                     else if rows.isEmpty { Text(view=="Career" ? "No career entries yet. Your original high scores are still available above.":"No entries yet") }
@@ -440,29 +455,34 @@ struct Training: View {
 
 struct TourMenu: View {
     @ObservedObject var game:GameModel
+    var previewOnly = false
     let close:()->Void
     @State private var choice:Play = .career
     private let accent = Color(red:0.79,green:0.99,blue:0.27)
     var body:some View {
         LazyVStack(alignment:.leading,spacing:12) {
             Text("FIELD \(game.career.highest)   /   \(Venue(number:game.career.highest).division.uppercased())").font(.headline).foregroundStyle(accent)
-            if !game.canChoose { Text("Restart your run to switch modes.").font(.caption) }
-            ForEach(Play.allCases,id:\.self) { item in
-                Button {
-                    choice = item
-                    if item != .practice { game.choose(item); close() }
-                } label: {
-                    HStack {
-                        VStack(alignment:.leading,spacing:4) {
-                            Text(item.rawValue).font(.headline)
-                            Text(item.help).font(.caption).fixedSize(horizontal:false,vertical:true)
-                        }
-                        Spacer()
-                        Image(systemName:item == choice ? "checkmark.circle.fill":"chevron.right")
-                    }.padding(10).background(accent.opacity(item == choice ? 0.2:0.06),in:RoundedRectangle(cornerRadius:14))
-                }.disabled(!game.canChoose)
+            if previewOnly {
+                Text("Earn 25 points in a career field to unlock the next stadium. Choose an unlocked field under Play to practice.").font(.subheadline)
+            } else {
+                if !game.canChoose { Text("Restart your run to switch modes.").font(.caption) }
+                ForEach(Play.allCases,id:\.self) { item in
+                    Button {
+                        choice = item
+                        if item != .practice { game.choose(item); close() }
+                    } label: {
+                        HStack {
+                            VStack(alignment:.leading,spacing:4) {
+                                Text(item.rawValue).font(.headline)
+                                Text(item.help).font(.caption).fixedSize(horizontal:false,vertical:true)
+                            }
+                            Spacer()
+                            Image(systemName:item == choice ? "checkmark.circle.fill":"chevron.right")
+                        }.padding(10).background(accent.opacity(item == choice ? 0.2:0.06),in:RoundedRectangle(cornerRadius:14))
+                    }.disabled(!game.canChoose)
+                }
+                Text("PRACTICE FIELDS").font(.headline).foregroundStyle(accent)
             }
-            Text("PRACTICE FIELDS").font(.headline).foregroundStyle(accent)
             ForEach(1...max(30,game.career.highest),id:\.self) { number in
                 let venue = Venue(number:number)
                 let locked = number > game.career.highest
@@ -474,7 +494,9 @@ struct TourMenu: View {
                             Text(venue.surface.rawValue+"  ·  "+venue.climate+(venue.wide ? "  ·  Wide hashes":"")).font(.caption)
                         }
                         Spacer()
-                        Image(systemName:locked ? "lock.fill":"play.circle.fill")
+                        Image(systemName:locked ? "lock.fill" : (previewOnly ? "lock.open.fill" : "play.circle.fill"))
+                            .foregroundStyle(locked ? Color.yellow : accent)
+                            .accessibilityLabel(locked ? "Locked" : "Unlocked")
                     }.padding(12)
                     #if os(iOS)
                     .frame(minHeight:92).background {
@@ -484,7 +506,7 @@ struct TourMenu: View {
                         }
                     }.clipShape(RoundedRectangle(cornerRadius:14))
                     #endif
-                }.disabled(locked || !game.canChoose)
+                }.disabled(previewOnly || locked || !game.canChoose)
             }
         }
         #if os(iOS)

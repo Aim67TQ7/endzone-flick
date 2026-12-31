@@ -50,7 +50,7 @@ struct ContentView: View {
                 .interactiveDismissDisabled()
         }
         .sheet(isPresented:$showFields) { picker }
-        .sheet(isPresented: $showShop) { shop.presentationDragIndicator(.visible) }
+        .sheet(isPresented: $showShop) { UpgradeCenter(game:game).presentationDragIndicator(.visible) }
     }
 
     private var playfield: some View {
@@ -256,7 +256,12 @@ struct ContentView: View {
             actionButton(nextAction) { game.advance() }
         }.padding(20).frame(maxWidth:325).background(panel,in:RoundedRectangle(cornerRadius:22)).padding(14)
     }
-    private var shop: some View {
+}
+
+struct UpgradeCenter: View {
+    @ObservedObject var game: GameModel
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -273,7 +278,7 @@ struct ContentView: View {
                 }.padding(18)
             }.background(Color(red: 0.035, green: 0.07, blue: 0.085))
                 .navigationTitle("Upgrade center")
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showShop = false }.foregroundStyle(lime) } }
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.foregroundStyle(lime) } }
         }
     }
     private func gearRow(_ item: Gear, isBall: Bool) -> some View {
@@ -294,5 +299,38 @@ struct ContentView: View {
                 .disabled(!game.canShop || selected || (!owned && (item.cost==0 || game.coins < item.cost)))
                 .opacity(!owned && game.coins < item.cost ? 0.4 : 1)
         }.padding(12).background(panel, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+struct RankingLinks: View {
+    @ObservedObject var game: GameModel
+    @State private var stadiums = false
+    @State private var upgrades = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button { stadiums = true } label: {
+                Label("Stadiums", systemImage: "map.fill")
+                    .frame(maxWidth: .infinity, minHeight: 32)
+            }
+            Button { upgrades = true } label: {
+                Label("Coin shop", systemImage: "cart.fill")
+                    .frame(maxWidth: .infinity, minHeight: 32)
+            }
+        }
+        .font(.subheadline.bold()).buttonStyle(.bordered).tint(lime)
+        .sheet(isPresented: $upgrades) { UpgradeCenter(game: game) }
+        .sheet(isPresented: $stadiums) {
+            NavigationStack {
+                ScrollView {
+                    TourMenu(game: game, previewOnly: true) { stadiums = false }.padding()
+                }
+                .navigationTitle("Stadiums")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { stadiums = false }
+                } }
+            }
+        }
     }
 }
